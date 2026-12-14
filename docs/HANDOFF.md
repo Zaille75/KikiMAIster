@@ -6,7 +6,7 @@
 >
 > **1.2.6 (2026-12-14, branch `feature/beta-v0.115`, not released, not tested in game): game update beta v0.115.0** (11 Dec;
 > v0.114.0 of 25 Nov was skipped, its changes are in it). Patch notes: Steam news API (appid 2868840). `lib/beta/` = v0.115.0
-> (DLLs from Zaille75's game, `lib/beta-v0.115.0/` raw copy; **`release_info.json` not received yet**: it is in the game's main
+> (DLLs from Zaille75's game, `lib/beta-v0.115.0/` raw copy; `release_info.json`: commit `5b7e59a8`, 2026-12-10, in the game's main
 > folder, not in `data_sts2_windows_x86_64`), `lib/beta-v0.113.0/` = v0.113.0 with its decompiled code and names. Fixed (spec
 > 03-technical "1.2.6"): the damage path (`GetDamageResults` dry runs + previews, `ApplyDamageResults`; `LoseHpInternal` returns
 > `HpLossResult`) would have counted damage prevented 2-3 times and broken the pending hits; Dur à cuire is now an HP-loss cap;
