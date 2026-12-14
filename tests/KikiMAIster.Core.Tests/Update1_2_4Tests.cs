@@ -81,16 +81,17 @@ public class Update1_2_4Tests
     }
 
     [Fact]
-    public void VersKiUnused_OnlyWhenItCostEnergy()
+    public void BuffUnused_OnlyWhenItCostEnergy()
     {
+        // 1.2.6: on Estocade (Vers Ki's power is no longer lost at the end of the turn, beta v0.115.0).
         TurnResult Run(int energy)
         {
-            var verse = Play("KI_VERSE", energy: energy, kind: CardKind.Skill);
-            verse.PowersGiven.Add("Power:KI_VERSE_POWER");
-            return TurnReview.Resolve(State(new TurnPlayer { Actor = A, UnusedBuffs = { "Power:KI_VERSE_POWER" } }, verse));
+            var quietus = Play("QUIETUS", energy: energy, kind: CardKind.Skill);
+            quietus.PowersGiven.Add("Power:QUIETUS_POWER");
+            return TurnReview.Resolve(State(new TurnPlayer { Actor = A, UnusedBuffs = { "Power:QUIETUS_POWER" } }, quietus));
         }
-        Assert.Single(Missed(Run(1), "verseUnused"));
-        Assert.Empty(Missed(Run(0), "verseUnused"));
+        Assert.Single(Missed(Run(1), "buffUnused"));
+        Assert.Empty(Missed(Run(0), "buffUnused"));
     }
 
     [Fact]

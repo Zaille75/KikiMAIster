@@ -3,6 +3,14 @@
 Summary by version line. The detailed notes of every version are in [docs/specs/02-ui.md](docs/specs/02-ui.md)
 (interface) and [docs/specs/01-metrics.md](docs/specs/01-metrics.md) (rules).
 
+## 1.2.6 (not released yet) — game update beta v0.115.0
+For the beta v0.115.0 (11 Dec; v0.114.0 of 25 Nov included); the main branch is unchanged (v0.111.1). Damage, kills and damage
+prevented are counted once again: the game now works each hit out twice before applying it, and again for each damage preview.
+Dur à cuire's cut counts in Excédent again (it now caps the HP lost). The Fool: melodies are read the game's new way (held from
+the start of a card, lost by Cadence régulière); Bouclier harmonique's lost block counts its block per melody; Accord violent hits
+one enemy; Antipathie boosts only the next Shot; Vers Ki is no longer "Gâché" when its power is left (it now stays), and never
+suggests a Ki card. Build check: patch parameter types, and beta-only code on the beta.
+
 ## 1.2.5 (2026-11-22) — Godot counts the end of turn, feedback of 2026-11-22
 The Godot trophy also counts the time the others waited for the last player to end the turn in combat, minus 5 seconds per turn. Extra turns given by a card or relic are not counted. Time spent drawing on the map is not counted either.
 New mistakes: a kill before Compostage, one Erreur per card the leftover energy could have paid, a card drawn by Toupie perpétuelle

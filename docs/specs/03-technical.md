@@ -154,6 +154,17 @@ had the same mod id, so the game loaded the first one in its list whatever the b
   Game modes are read by name (`GameModes`, `GameMode.ToString()`): the enum values differ (main: Custom = 3; beta: Dread =
   3, Blitz = 4, custom runs = Standard + `IsCustomGame`, read in a `[BranchOnly]` method). The Fool's arrows:
   `Hook.AfterArrowShot` (beta only, `ArrowShot` patch, `Prepare()`), `ValueProp.FromArrow` read as 0x20 behind `IsV113`.
+- **1.2.6 (2026-12-14): beta v0.115.0, main v0.111.1.** `GameBranch.IsV115` (`CreatureCmd.ApplyDamageResults` exists;
+  `IsV113` stays true on it). A hit is worked out by `CreatureCmd.GetDamageResults` (a dry run: `Creature.LoseHpInternal(amount,
+  dryRun)` and the HP loss hooks change nothing), twice per hit and again for each damage preview (`DamagePreviewTiming`
+  Immediate / Poison), then applied by `ApplyDamageResults`. The mod skips dry runs and previews (`timing` read from `__args`),
+  keeps what the HP loss hooks report (damage prevented, Carapace endurcie / Dur à cuire cuts) until the hit is applied
+  (`ComputeHit`, `ApplyHit`), and gives `LoseHpInternal` the applied `DamageResult` (`LoseHpV115`; outside a hit, Kill: one made
+  from its `HpLossResult`). A pet's hit taken by its owner's block now has a second result for the owner (`blockRedirect`):
+  reported once, on the pet, as before. Dur à cuire caps the HP lost (`HardToKillCut`). Melodies: `MelodyCmd.HasWahMelody` & co.
+  (held melodies) replace `PlayedWahThisTurn` & co. `lib/beta/` = v0.115.0, `lib/beta-v0.113.0/` = v0.113.0 (decompiled, for diffs).
 - **Build check:** PatchCheck runs on the same DLL with `lib/beta` and with `lib/default`: every active patch matches one
   method, every reflection target exists, and every game type / member the DLL names exists in that game build unless
-  only `[BranchOnly]` methods use it. The build fails otherwise.
+  only `[BranchOnly]` methods use it (1.2.6: that exception is for the main branch only; on the beta, branch-only code must
+  find everything too). 1.2.6: each patch parameter must also accept the type the game passes (same-name parameter,
+  `__result` = return type, `__instance`; `object` takes anything). The build fails otherwise.

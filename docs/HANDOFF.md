@@ -1,9 +1,21 @@
-# Handoff — state of the project (2026-11-22, v1.2.5)
+# Handoff — state of the project (2026-12-14, v1.2.6 in progress)
 
 > **Start here in a new conversation**, then `CLAUDE.md`, `docs/specs/01-metrics.md` (rules) and `docs/specs/02-ui.md`
 > (interface). The history of every version is in `CHANGELOG.md` and the specs' "vX.Y.Z" notes; the git history has the
 > older handoff sections (v0.7 → v0.17).
 >
+> **1.2.6 (2026-12-14, branch `feature/beta-v0.115`, not released, not tested in game): game update beta v0.115.0** (11 Dec;
+> v0.114.0 of 25 Nov was skipped, its changes are in it). Patch notes: Steam news API (appid 2868840). `lib/beta/` = v0.115.0
+> (DLLs from Zaille75's game, `lib/beta-v0.115.0/` raw copy; **`release_info.json` not received yet**: it is in the game's main
+> folder, not in `data_sts2_windows_x86_64`), `lib/beta-v0.113.0/` = v0.113.0 with its decompiled code and names. Fixed (spec
+> 03-technical "1.2.6"): the damage path (`GetDamageResults` dry runs + previews, `ApplyDamageResults`; `LoseHpInternal` returns
+> `HpLossResult`) would have counted damage prevented 2-3 times and broken the pending hits; Dur à cuire is now an HP-loss cap;
+> `MelodyCmd.HasWahMelody` & co.; Fool rules (spec 01-metrics "1.2.6"): Bouclier harmonique, Accord violent, Antipathie,
+> Vers Ki. PatchCheck now checks patch parameter types and beta-only code on the beta (both would have caught the v0.115.0
+> breaks). PatchCheck beta 87, main 132; tests 271. **Names:** `lib/beta/names.txt` is still v0.113.0's (Twin Shot, Optimism
+> missing): copy the next `KikiMAIster.names.txt` from an inbox. **Workshop rules** (megacrit.com/sts2-mod-rules, v0.115.0):
+> the mod is grandfathered; `ModHelper.OpenLink` exists but opens the Steam overlay (no GitHub login, no zip drag): F9 keeps
+> `OS.ShellOpen` / `ShellShowInFileManager` (decided by Claude, to confirm with Zaille75); `ModStorage` recommended, not enforced.
 > **1.2.5 (2026-11-22) released** on GitHub (tag `v1.2.5`, by WTT27), merged in `main`; Steam Workshop (item 3832591950, updated 2026-11-22 00:52 UTC, checked with `GetPublishedFileDetails`); **not tested in game:** Godot also counts the
 > wait for the last player's end of turn, minus 5 s per turn, never extra turns; pen-down time on the map is not counted
 > (spec 02-ui "1.2.5", `RunHistoryPatches.TurnEnded / DrawBegin / DrawStop`, `WaitRules`). In the next co-op log, check the

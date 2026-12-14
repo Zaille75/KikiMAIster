@@ -33,9 +33,30 @@ public static class DamagePatches
     private static readonly ConditionalWeakTable<Creature, DamageCall> LastCallOnTarget = new();
     private static readonly List<PendingHit> Pending = new();
 
+    /// Beta v0.115.0 (1.2.6): the game works a hit out twice (CreatureCmd.GetDamageResults: a dry run where LoseHpInternal and the
+    /// HP loss hooks change nothing), then applies the second result (ApplyDamageResults); card hovers and Poison previews run
+    /// it too. What the HP loss hooks report waits here and is emitted only when the hit is applied.
+    private static readonly List<Action> Deferred = new();
+    /// The results ApplyDamageResults is applying, until LoseHpInternal takes them (they are the ones the history reports).
+    private static readonly List<DamageResult> Applied = new();
+
+    /// A real hit: always before v0.115.0; then only the game's own computation (DamagePreviewTiming.None, argument index), not a
+    /// preview.
+    private static bool IsRealHit(object[] args, int timingIndex) =>
+        !GameBranch.IsV115 || args.Length > timingIndex && args[timingIndex] is IConvertible t && t.ToInt32(null) == 0;
+
+    /// Run now (before v0.115.0) or once the hit is applied.
+    private static void WhenApplied(Action report)
+    {
+        if (GameBranch.IsV115) Deferred.Add(report);
+        else report();
+    }
+
     public static void Reset()
     {
         Pending.Clear();
+        Deferred.Clear();
+        Applied.Clear();
         DebuffEffectPatches.ResetOffense();
     }
 
@@ -136,14 +157,16 @@ public static class DamagePatches
     }
 
     /// HP loss reduced by relics/powers (Tungsten Rod, Intangible, Buffer…): credited as damage prevented to the
-    /// player (or pet owner) hit. Called only by real damage commands, not by previews.
+    /// player (or pet owner) hit. Before v0.115.0 called only by real damage commands; since, also by dry runs and previews
+    /// (argument "timing", index 7): counted once, when the hit is applied.
     [HarmonyPatch(typeof(Hook), nameof(Hook.ModifyHpLost))]
     public static class HpLossModifiers
     {
-        public static void Postfix(Creature target, decimal amount, decimal __result, ref IEnumerable<AbstractModel> modifiers)
+        public static void Postfix(Creature target, decimal amount, decimal __result, ref IEnumerable<AbstractModel> modifiers, object[] __args)
         {
+            if (!IsRealHit(__args, 7)) return;
             var models = modifiers?.ToList();
-            Capture.Safe("Hook.ModifyHpLost", () =>
+            WhenApplied(() => Capture.Safe("Hook.ModifyHpLost", () =>
             {
                 var saved = (double)(decimal.Truncate(amount) - decimal.Truncate(__result));
                 // La botte raises a loss: only the models that lower it share the saving.
@@ -154,13 +177,16 @@ public static class DamagePatches
                 // Several modifiers on one hit: shared equally.
                 foreach (var m in models)
                     Capture.Emit(new HpLossPrevented(actor, saved / models.Count, Capture.SourceOf(m.GetType()).ToString()));
-            });
+            }));
         }
     }
 
+    /// Main branch: LoseHpInternal(amount, props) returns the DamageResult the history reports.
     [HarmonyPatch(typeof(Creature), nameof(Creature.LoseHpInternal))]
     public static class LoseHp
     {
+        public static bool Prepare() => !GameBranch.IsV115;
+
         public static void Postfix(Creature __instance, DamageResult __result) => Capture.Safe("LoseHpInternal", () =>
         {
             if (!CombatManager.Instance.IsInProgress) return;
@@ -168,6 +194,88 @@ public static class DamagePatches
             LastCallOnTarget.TryGetValue(__instance, out var call);
             Pending.Add(new PendingHit(__result, call));
         });
+    }
+
+    /// Beta v0.115.0: LoseHpInternal(amount, dryRun) returns an HpLossResult (struct, boxed here). Dry runs change nothing: skipped.
+    /// A hit being applied takes its DamageResult (the one the history reports); a loss outside a hit (Kill: Doom, executes) gets
+    /// one made from the HP lost, as the game made before.
+    [HarmonyPatch]
+    public static class LoseHpV115
+    {
+        public static bool Prepare() => GameBranch.IsV115;
+
+        public static System.Reflection.MethodBase TargetMethod() => AccessTools.Method(typeof(Creature), nameof(Creature.LoseHpInternal));
+
+        public static void Postfix(Creature __instance, decimal amount, bool dryRun, object __result) => Capture.Safe("LoseHpInternal", () =>
+        {
+            if (dryRun || !CombatManager.Instance.IsInProgress) return;
+            if (__instance.IsEnemy && __instance.CurrentHp <= 0) CombatFlowPatches.EnemyKilled();
+            LastCallOnTarget.TryGetValue(__instance, out var call);
+            var i = Applied.FindIndex(r => r.Receiver == __instance && r.UnblockedDamage == (int)amount);
+            DamageResult result;
+            if (i >= 0)
+            {
+                result = Applied[i];
+                Applied.RemoveAt(i);
+            }
+            else result = V115.FromHpLoss(__instance, __result);
+            Pending.Add(new PendingHit(result, call));
+        });
+    }
+
+    /// Beta v0.115.0: a new computation of a hit starts; what an earlier one reported (the first dry run) is dropped.
+    [HarmonyPatch]
+    public static class ComputeHit
+    {
+        public static bool Prepare() => GameBranch.IsV115;
+
+        public static System.Reflection.MethodBase TargetMethod() => AccessTools.Method(typeof(CreatureCmd), "GetDamageResults");
+
+        public static void Prefix(object timing) => Capture.Safe("CreatureCmd.GetDamageResults", () =>
+        {
+            if (timing is IConvertible t && t.ToInt32(null) == 0) Deferred.Clear();
+        });
+    }
+
+    /// Beta v0.115.0: the hit is applied: emit what its computation reported, and hand its results to LoseHpInternal.
+    [HarmonyPatch]
+    public static class ApplyHit
+    {
+        public static bool Prepare() => GameBranch.IsV115;
+
+        public static System.Reflection.MethodBase TargetMethod() => AccessTools.Method(typeof(CreatureCmd), "ApplyDamageResults");
+
+        public static void Prefix(object results)
+        {
+            var reports = Deferred.ToList();
+            Deferred.Clear();
+            foreach (var report in reports) report();
+            Capture.Safe("CreatureCmd.ApplyDamageResults", () => V115.Applying(results));
+        }
+    }
+
+    /// Beta v0.115.0 types (DamageResults, HpLossResult): call only when GameBranch.IsV115.
+    [BranchOnly]
+    private static class V115
+    {
+        public static void Applying(object boxed)
+        {
+            var results = (DamageResults)boxed;
+            // A hit on a pet that the owner's block took: the pet's result carries that block too (as before v0.115.0). Reported once.
+            if (results.blockRedirect is { } ownerBlock) Seen.AddOrUpdate(ownerBlock, true);
+            if (Applied.Count > 20) Applied.Clear();
+            foreach (var r in new[] { results.preBlockRedirect, results.unblockedRedirect, results.original })
+                if (r != null) Applied.Add(r);
+        }
+
+        public static DamageResult FromHpLoss(Creature creature, object boxed)
+        {
+            var loss = (HpLossResult)boxed;
+            return new DamageResult(creature, ValueProp.Unblockable | ValueProp.Unpowered)
+            {
+                UnblockedDamage = loss.hpLost, WasTargetKilled = loss.killed, OverkillDamage = loss.overkillAmount
+            };
+        }
     }
 
     [HarmonyPatch(typeof(CombatHistory), nameof(CombatHistory.DamageReceived))]
@@ -377,19 +485,42 @@ public static class DamagePatches
     }
 
     /// Carapace endurcie cutting a hit at its limit (v0.17.45): the damage it stopped is beyond what the enemy could take,
-    /// counted in Excédent like overkill.
+    /// counted in Excédent like overkill. Beta v0.115.0: also run by dry runs and previews (argument "timing", index 5): counted once,
+    /// when the hit is applied.
     [HarmonyPatch(typeof(HardenedShellPower), nameof(HardenedShellPower.ModifyHpLostBeforeOstyLate))]
     public static class ShellCut
     {
-        public static void Postfix(HardenedShellPower __instance, Creature target, decimal amount, Creature? dealer, decimal __result) =>
-            Capture.Safe("HardenedShell.Cut", () =>
-            {
-                if (DebuffEffectPatches.Computing || target != __instance.Owner || __result >= amount || !CombatManager.Instance.IsInProgress) return;
-                var dealerActor = Capture.ToActor(dealer);
-                if (!dealerActor.IsPlayerSide) return;
-                Capture.Emit(new DamageCapped(dealerActor, Capture.ToActor(target), (double)(amount - __result)));
-                if (dealer != null) BlockAlternatives.OnCapped(dealer, target, (double)(amount - __result), $"Power:{Capture.IdOf(__instance)}");
-            });
+        public static void Postfix(HardenedShellPower __instance, Creature target, decimal amount, Creature? dealer, decimal __result, object[] __args) =>
+            HpLossCut(__instance, target, amount, dealer, __result, __args);
+    }
+
+    /// Beta v0.115.0: Dur à cuire no longer caps the damage, it caps the HP lost by each hit (block takes the rest): like Carapace
+    /// endurcie, what it stopped counts in Excédent. Main branch: a damage cap, see DebuffEffectPatches.ModifyDamage.
+    [HarmonyPatch]
+    public static class HardToKillCut
+    {
+        private static System.Reflection.MethodInfo? Target => typeof(HardToKillPower).GetMethod(nameof(PowerModel.ModifyHpLostBeforeOstyLate),
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly);
+
+        public static bool Prepare() => GameBranch.IsV115 && Target != null;
+
+        public static System.Reflection.MethodBase TargetMethod() => Target!;
+
+        public static void Postfix(PowerModel __instance, Creature target, decimal amount, Creature? dealer, decimal __result, object[] __args) =>
+            HpLossCut(__instance, target, amount, dealer, __result, __args);
+    }
+
+    private static void HpLossCut(PowerModel cap, Creature target, decimal amount, Creature? dealer, decimal result, object[] args)
+    {
+        if (DebuffEffectPatches.Computing || target != cap.Owner || result >= amount || !IsRealHit(args, 5)) return;
+        WhenApplied(() => Capture.Safe("HpLossCap", () =>
+        {
+            if (!CombatManager.Instance.IsInProgress) return;
+            var dealerActor = Capture.ToActor(dealer);
+            if (!dealerActor.IsPlayerSide) return;
+            Capture.Emit(new DamageCapped(dealerActor, Capture.ToActor(target), (double)(amount - result)));
+            if (dealer != null) BlockAlternatives.OnCapped(dealer, target, (double)(amount - result), $"Power:{Capture.IdOf(cap)}");
+        }));
     }
 
     /// A Dark orb charging (its passive) during a card play: a later Focus would have stored more damage (v0.17.32).

@@ -55,6 +55,9 @@ public static partial class TurnReview
     private static IEnumerable<string> TagsFor(TurnPlay payoff, TurnPlay m) =>
         m.Melody.Concat(m.AutoMelody.Where(a => payoff.HandAtPlay.Any(h => ReferenceEquals(h, a.Card))).SelectMany(a => a.Tags)).Distinct();
 
+    /// The tags Vers Ki doubles (1.2.6, beta v0.114.0: no longer Ki cards). Its power now lasts until used (no longer this turn only).
+    private static readonly HashSet<string> VerseTags = new() { "WAH", "CHO" };
+
     /// Vers Ki (1.2.2) played a melody card twice while a melody card doing more (damage, block) was in hand and played later the same
     /// turn without it: wrong order, the difference per play (its damage on the later card's target, its block). Not when the card
     /// played twice did something else too (debuff, draw…: not measured).
@@ -64,10 +67,10 @@ public static partial class TurnReview
         for (var i = 0; i < mine.Count; i++)
         {
             var twice = mine[i];
-            if (twice.VerseAtStart <= 0 || twice.Melody.Count == 0 || !twice.PlayedAgain || twice.HadNonDamageEffect) continue;
+            if (twice.VerseAtStart <= 0 || !twice.Melody.Overlaps(VerseTags) || !twice.PlayedAgain || twice.HadNonDamageEffect) continue;
             var damage = twice.Hits.Sum(h => h.Raw) / 2.0;
             var block = twice.BlockAmount / 2.0;
-            var better = mine.Skip(i + 1).Where(y => y.Melody.Count > 0 && y.VerseAtStart == 0 && !y.PlayedAgain && InHandAt(twice, y) &&
+            var better = mine.Skip(i + 1).Where(y => y.Melody.Overlaps(VerseTags) && y.VerseAtStart == 0 && !y.PlayedAgain && InHandAt(twice, y) &&
                                                      twice.EnergyBefore >= twice.EnergySpent + y.EnergySpent)
                 .Select(y => (Card: y, Damage: y.Hits.Sum(h => h.Raw) - damage, Block: y.BlockAmount - block))
                 .Where(c => c.Damage >= 0 && c.Block >= 0 && c.Damage + c.Block >= 1)
@@ -137,8 +140,14 @@ public static partial class TurnReview
                         s.OrderLosses.Add(new OrderLoss(payoff, boosts, "order", g.Key, g.Sum(h => h.Raw)));
                     break;
                 case "HARMONIC_SHIELD" when payoff.MelodyUnit > 0:
-                    s.OrderLosses.Add(new OrderLoss(payoff, boosts, "orderBlock", null, payoff.MelodyUnit * extra * Math.Max(1, payoff.BlockGains)));
+                {
+                    // 1.2.6 (beta v0.115.0): its block once, then once more per melody, each a separate gain: 1 + melodies gains per play
+                    // (Écho & co. repeat them), each worth what the game gave (Dextérité, Extension…).
+                    var plays = Math.Max(1, (int)Math.Round((double)payoff.BlockGains / (1 + had.Count)));
+                    var perGain = payoff.BlockGains > 0 ? (double)payoff.BlockAmount / payoff.BlockGains : payoff.MelodyUnit;
+                    s.OrderLosses.Add(new OrderLoss(payoff, boosts, "orderBlock", null, perGain * extra * plays));
                     break;
+                }
                 case "STEADY_CADENCE" when !payoff.DrawBlocked:
                 {
                     var lost = Math.Min(extra, MaxHandSize - payoff.HandAtPlay.Count - payoff.CardsDrawn);
@@ -212,7 +221,9 @@ public static partial class TurnReview
             switch (id)
             {
                 case "VIOLENT_CHORD":
-                    foreach (var e in s.EnemiesLeft.Keys) s.OrderLosses.Add(new OrderLoss(firsts[0], power.CardKey, "order", e, power.MelodyUnit));
+                    // 1.2.6 (beta v0.115.0): one hit on a random enemy (before: every enemy). Counted on the enemy with the most HP left.
+                    if (s.EnemiesLeft.OrderByDescending(e => e.Value).Select(e => e.Key).FirstOrDefault() is { } hit)
+                        s.OrderLosses.Add(new OrderLoss(firsts[0], power.CardKey, "order", hit, power.MelodyUnit));
                     break;
                 case "SONG_PATH":
                     s.OrderLosses.Add(new OrderLoss(firsts[0], power.CardKey, "orderBlock", null, power.MelodyUnit));

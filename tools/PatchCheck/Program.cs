@@ -23,10 +23,33 @@ static Assembly SentryStub(AssemblyName name)
     bytes.Position = 0;
     return AssemblyLoadContext.Default.LoadFromStream(bytes);
 }
+// 1.2.6: each patch parameter must take what the game passes (a game parameter of the same name; __result: the return type;
+// __instance: the patched type). object takes anything (Harmony boxes value types). Beta v0.115.0 changed LoseHpInternal's return
+// type: a check on names only let the mod's DamageResult __result through.
+static List<string> WrongTypes(Type patchClass, MethodBase target)
+{
+    var wrong = new List<string>();
+    foreach (var patch in new[] { patchClass.GetMethod("Prefix"), patchClass.GetMethod("Postfix") }.OfType<MethodInfo>())
+        foreach (var p in patch.GetParameters())
+        {
+            var name = p.Name!;
+            var given = name == "__result" ? (target as MethodInfo)?.ReturnType
+                : name == "__instance" ? target.DeclaringType
+                : name.StartsWith("__") ? null
+                : target.GetParameters().FirstOrDefault(q => q.Name == name)?.ParameterType;
+            if (given == null) continue;
+            var want = p.ParameterType.IsByRef ? p.ParameterType.GetElementType()! : p.ParameterType;
+            if (given.IsByRef) given = given.GetElementType()!;
+            if (want == typeof(object) || want.IsAssignableFrom(given) || name == "__instance" && given.IsAssignableFrom(want)) continue;
+            wrong.Add($"{patch.Name} {name}: {want.Name} but the game gives {given.Name}");
+        }
+    return wrong;
+}
 var harmony = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(lib, "0Harmony.dll"));
 var attrType = harmony.GetType("HarmonyLib.HarmonyPatch")!;
 var modAsm = AssemblyLoadContext.Default.LoadFromAssemblyPath(mod);
 int ok = 0, bad = 0;
+var isBeta = (bool)modAsm.GetType("KikiMAIster.GameBranch")!.GetField("IsV113")!.GetValue(null)!;
 foreach (var t in modAsm.GetTypes())
 {
     var attrs = t.GetCustomAttributes(attrType, false);
@@ -41,8 +64,9 @@ foreach (var t in modAsm.GetTypes())
     {
         var m = pick.Invoke(null, null) as MethodBase;
         var unknown = m == null ? new List<string>() : prefix0!.GetParameters().Where(p => !p.Name!.StartsWith("__") && !m.GetParameters().Any(q => q.Name == p.Name)).Select(p => p.Name!).ToList();
-        if (m != null && unknown.Count == 0) { ok++; Console.WriteLine($"OK   {t.Name} -> {m.DeclaringType!.Name}.{m.Name} (TargetMethod)"); }
-        else { bad++; Console.WriteLine($"FAIL {t.Name}: TargetMethod {(m == null ? "found nothing" : "unknown params [" + string.Join(",", unknown) + "]")}"); }
+        var wrongTypes = m == null ? new List<string>() : WrongTypes(t, m);
+        if (m != null && unknown.Count == 0 && wrongTypes.Count == 0) { ok++; Console.WriteLine($"OK   {t.Name} -> {m.DeclaringType!.Name}.{m.Name} (TargetMethod)"); }
+        else { bad++; Console.WriteLine($"FAIL {t.Name}: TargetMethod {(m == null ? "found nothing" : "unknown params [" + string.Join(",", unknown) + "] " + string.Join("; ", wrongTypes))}"); }
         continue;
     }
     Type? decl = null; string? name = null; Type[]? argTypes = null;
@@ -59,8 +83,9 @@ foreach (var t in modAsm.GetTypes())
     var prefix = t.GetMethod("Prefix") ?? t.GetMethod("Postfix");
     var target = methods.Count == 1 ? methods[0] : null;
     var missingParams = target == null ? new List<string>() : prefix!.GetParameters().Where(p => !p.Name!.StartsWith("__") && !target.GetParameters().Any(q => q.Name == p.Name)).Select(p => p.Name!).ToList();
-    if (methods.Count == 1 && missingParams.Count == 0) { ok++; Console.WriteLine($"OK   {t.Name} -> {decl.Name}.{name}"); }
-    else { bad++; Console.WriteLine($"FAIL {t.Name} -> {decl.Name}.{name}: {methods.Count} matches, unknown params [{string.Join(",", missingParams)}]"); }
+    var badTypes = target == null ? new List<string>() : WrongTypes(t, target);
+    if (methods.Count == 1 && missingParams.Count == 0 && badTypes.Count == 0) { ok++; Console.WriteLine($"OK   {t.Name} -> {decl.Name}.{name}"); }
+    else { bad++; Console.WriteLine($"FAIL {t.Name} -> {decl.Name}.{name}: {methods.Count} matches, unknown params [{string.Join(",", missingParams)}] {string.Join("; ", badTypes)}"); }
 }
 // Private game members the mod reads by name (KikiMAIster.ReflectionTargets): each must still exist.
 var targets = modAsm.GetType("KikiMAIster.ReflectionTargets");
@@ -79,7 +104,7 @@ else
 // GameApi's main branch delegates (made by reflection at start-up): each must be found on the main branch (v0.111.0).
 {
     var api = modAsm.GetType("KikiMAIster.GameApi")!;
-    var beta = (bool)modAsm.GetType("KikiMAIster.GameBranch")!.GetField("IsV113")!.GetValue(null)!;
+    var beta = isBeta;
     Console.WriteLine($"INFO game branch detected: {(beta ? "beta" : "main")}");
     foreach (var f in api.GetFields(BindingFlags.NonPublic | BindingFlags.Static).Where(f => typeof(Delegate).IsAssignableFrom(f.FieldType)))
     {
@@ -170,7 +195,14 @@ else
     {
         var users = bodies.Where(x => Uses(x.il, token)).Select(x => x.m).ToList();
         var unguarded = users.Where(m => !BranchOnly(m)).ToList();
-        if (users.Count > 0 && unguarded.Count == 0) { ok++; Console.WriteLine($"OK   branch-only {what}"); continue; }
+        // 1.2.6: [BranchOnly] code is the beta's: on the beta, all it names must exist too (v0.115.0 removed MelodyCmd.PlayedWahThisTurn).
+        if (users.Count > 0 && unguarded.Count == 0 && !isBeta) { ok++; Console.WriteLine($"OK   branch-only {what}"); continue; }
+        if (users.Count > 0 && unguarded.Count == 0)
+        {
+            bad++;
+            Console.WriteLine($"FAIL missing in this beta build: {what}, used by branch-only {string.Join(", ", users.Select(m => m.DeclaringType!.Name + "." + m.Name))}");
+            continue;
+        }
         // A type used only in signatures of [BranchOnly] methods / other missing members' parents: no body uses it.
         if (users.Count == 0 && what.StartsWith("type ")) { Console.WriteLine($"INFO branch-only {what} (no direct use in a method body)"); continue; }
         bad++;

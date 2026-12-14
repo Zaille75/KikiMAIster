@@ -874,12 +874,10 @@ public static partial class TurnReview
         !p.Relics.Any(r => r.Every > 0 && x.KindCount > 0 && x.KindCount % r.Every == 0 &&
                            (r.Trigger == RelicTrigger.Attacks && x.Kind == CardKind.Attack || r.Trigger == RelicTrigger.Skills && x.Kind == CardKind.Skill));
 
-    /// Cards whose power on the player ended the turn unused (Quietus with no arrow attack after it, 1.2.1; Vers Ki with no melody
-    /// card after it, 1.2.2: partly used, Vers Ki+'s power is still there).
+    /// Cards whose power on the player ended the turn unused and goes away (Quietus with no arrow attack after it, 1.2.1). 1.2.2 to
+    /// 1.2.5: Vers Ki too ("verseUnused"); 1.2.6 (beta v0.115.0): its power stays until used, never lost at the end of the turn.
     private static IEnumerable<TurnPlay> BuffsUnused(TurnState s, TurnPlayer p) =>
-        s.Plays.Where(x => x.Owner == p.Actor && x.PowersGiven.Overlaps(p.UnusedBuffs) &&
-                           !(x.PowersGiven.Contains(KiVersePower) && s.Plays.SkipWhile(y => y != x).Skip(1)
-                               .Any(y => y.Owner == p.Actor && (y.Melody.Count > 0 || y.AutoMelody.Any(a => a.Tags.Count > 0)))));
+        s.Plays.Where(x => x.Owner == p.Actor && x.PowersGiven.Overlaps(p.UnusedBuffs) && !x.PowersGiven.Contains(KiVersePower));
 
     /// Per player: unused energy, growing card affordable, block card kept, Orichalcum beaten by a small block, relic
     /// triggers missed by one card.
@@ -978,7 +976,7 @@ public static partial class TurnReview
             else if (!x.ImpaledLater) r.Events.Add(new MissedChance(actor, "notImpaled", new[] { x.CardKey, N(x.EnergySpent) }));
         // 1.2.4 (Zaille75): only when it cost energy (0 energy lost is not a misplay).
         foreach (var x in BuffsUnused(s, p).Where(x => x.EnergySpent > 0))
-            r.Events.Add(new MissedChance(actor, x.PowersGiven.Contains(KiVersePower) ? "verseUnused" : "buffUnused", new[] { x.CardKey, N(x.EnergySpent) }));
+            r.Events.Add(new MissedChance(actor, "buffUnused", new[] { x.CardKey, N(x.EnergySpent) }));
 
         // A growing card could have been played with the energy left, or instead of a useless card (v0.17.7).
         var spareEnergy = energy + useless.Select(x => x.EnergySpent).DefaultIfEmpty(0).Max();
