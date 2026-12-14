@@ -4,8 +4,8 @@
 > (interface). The history of every version is in `CHANGELOG.md` and the specs' "vX.Y.Z" notes; the git history has the
 > older handoff sections (v0.7 → v0.17).
 >
-> **1.2.7 (2026-12-14) released** on GitHub (tag `v1.2.7`, by WTT27), merged in `main`; Steam Workshop: upload by Zaille75, to
-> check with `GetPublishedFileDetails`; **not tested in game.** The 3 F9 reports of `logs/inbox/2026-12-14_21-31-04` (made
+> **1.2.7 (2026-12-14) released** on GitHub (tag `v1.2.7`, by WTT27), merged in `main`; Steam Workshop (item 3832591950, updated
+> 2026-12-14 20:56 UTC, checked with `GetPublishedFileDetails`); **not tested in game.** The 3 F9 reports of `logs/inbox/2026-12-14_21-31-04` (made
 > 2026-11-22 with 1.2.4, co-op Fool vs the Architect, Joueur 1 = Zaille75 shown "Dudu") are done: "emptyDrawPile" (Catastrophe,
 > `NoCardToAutoPlay` when the draw pile is empty), Antipathie 1 stack per application (`StatsEngine.PercentDebuffs`; Maître des
 > malus records since 2026-11-12 cleared per mode, `debuffRecordsCleared127`), Orchestre free cards = energy given
