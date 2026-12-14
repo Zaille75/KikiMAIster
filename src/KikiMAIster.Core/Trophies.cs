@@ -175,6 +175,13 @@ public sealed class RecordBook
     }
 
     /// Clears a category's records (all-time, personal, per character), solo and co-op, every level: a value found to be wrong.
+    /// The records of a category that match (1.2.7: set since a given date, "yyyy-MM-dd").
+    public void Clear(string category, Func<Entry, bool> which)
+    {
+        var pattern = new System.Text.RegularExpressions.Regex($@"^(coop\.)?(A\d+\.)?{System.Text.RegularExpressions.Regex.Escape(category)}\.");
+        foreach (var key in _entries.Where(kv => pattern.IsMatch(kv.Key) && which(kv.Value)).Select(kv => kv.Key).ToList()) _entries.Remove(key);
+    }
+
     public void Clear(string category)
     {
         var pattern = new System.Text.RegularExpressions.Regex($@"^(coop\.)?(A\d+\.)?{System.Text.RegularExpressions.Regex.Escape(category)}\.");

@@ -167,6 +167,7 @@ public static class Loc
         ["why.energyCard"] = ("{0} card(s) not played with {1} energy left: {2}", "{0} carte(s) non jouée(s) avec {1} énergie restante : {2}"),
         ["why.topForgotten"] = ("{0} drawn by {1} and left in hand", "{0} piochée par {1} et laissée en main"),
         ["why.foolEmptyHand"] = ("{0} played with an empty hand: it auto-played nothing", "{0} jouée main vide : elle n'a rejoué aucune carte"),
+        ["why.emptyDrawPile"] = ("{0} played with an empty draw pile: it played no card", "{0} jouée pioche vide : elle n'a joué aucune carte"),
         ["why.coveringFireLate"] = ("{0} after {1}: {2} block lost for the allies", "{0} après {1} : {2} armure perdue pour les alliés"),
         ["why.buffUnused"] = ("{0} played with no shot after it: lost ({1} energy for nothing)", "{0} joué sans tir après : perdu ({1} énergie pour rien)"),
         ["why.verseUnused"] = ("{0} played with no melody card after it: lost ({1} energy for nothing)", "{0} joué sans carte mélodie après : perdu ({1} énergie pour rien)"),

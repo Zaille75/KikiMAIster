@@ -16,11 +16,11 @@ public static partial class TurnReview
             r.Events.Add(new MissedChance(k.Killer, "compostLate", new[] { k.KillKey, Owned(k.CompostKey, k.Holder, k.Killer), N(k.Energy) }));
     }
 
-    /// L'Insensé played with nothing else in hand: it auto-played nothing.
+    /// L'Insensé played with nothing else in hand: it auto-played nothing. 1.2.7: Catastrophe with an empty draw pile too.
     private static void FoolEmptyHand(TurnState s, TurnPlayer p, TurnResult r)
     {
         foreach (var x in s.Plays.Where(x => x.Owner == p.Actor && x.NoCardToAutoPlay))
-            r.Events.Add(new MissedChance(p.Actor, "foolEmptyHand", new[] { x.CardKey }));
+            r.Events.Add(new MissedChance(p.Actor, CardId(x.CardKey) == "CATASTROPHE" ? "emptyDrawPile" : "foolEmptyHand", new[] { x.CardKey }));
     }
 
     /// The cards the energy left could have paid, cheapest first (an X card last, for 1 energy). Free cards have their own miss;

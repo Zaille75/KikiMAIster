@@ -988,6 +988,9 @@ public sealed class StatsEngine
             if (play.Waiting.Remove(enemy) && play.Waiting.Count == 0) Each(play.Player, s => s.EnergyUseless += play.Energy);
     }
 
+    /// Debuffs whose amount is a percentage, not stacks (1.2.7): Antipathie (DISLIKE_YOU_POWER, the Fool).
+    public static readonly HashSet<string> PercentDebuffs = new() { "DISLIKE_YOU_POWER" };
+
     private void OnPowerChanged(PowerChanged p)
     {
         if (p.PowerId == "DOOM_POWER" && p.Target.IsEnemy && p.Applier.IsPlayerSide && p.Applier.PlayerId != 0 && p.Amount > 0)
@@ -1003,8 +1006,9 @@ public sealed class StatsEngine
         if (p.IsDebuff) Fifo(p.Target.CreatureId, p.PowerId).Apply(applierId, p.Amount, p.Origin);
         if (p.Amount <= 0 || !p.IsDebuff) return;
 
+        // 1.2.7 (Zaille75): a debuff whose amount is a percentage (Antipathie: 50 / 75 %) counts 1 stack per application.
         if (p.Applier.IsPlayerSide && p.Target.IsEnemy)
-            Each(p.Applier.PlayerId, s => PlayerStats.AddPower(s.DebuffsApplied, p.PowerId, p.Amount));
+            Each(p.Applier.PlayerId, s => PlayerStats.AddPower(s.DebuffsApplied, p.PowerId, PercentDebuffs.Contains(p.PowerId) ? 1 : p.Amount));
         else if (p.Applier.IsPlayerSide && p.Target.IsPlayerSide && p.Applier.PlayerId == p.Target.PlayerId)
             Each(p.Applier.PlayerId, s => PlayerStats.AddPower(s.SelfDebuffs, p.PowerId, p.Amount));
         else if (p.Applier.IsPlayerSide && p.Target.IsPlayerSide)

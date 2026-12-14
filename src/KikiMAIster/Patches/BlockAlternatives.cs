@@ -830,6 +830,10 @@ public static class BlockAlternatives
             cardPlay.Card.EnergyCost.GetWithModifiers(CostModifiers.None) == 0) play.FreeCardWasted = true;
         // 1.2.5: L'Insensé (matched by id: not on the game's main branch yet) plays cards from a hand that has none left.
         play.NoCardToAutoPlay = Capture.IdOf(cardPlay.Card) == "THE_FOOL" && hand.All(c => c == cardPlay.Card);
+        // 1.2.7 (Zaille75): Catastrophe (matched by id: beta only) plays cards from the draw pile, which it never refills.
+        if (Capture.IdOf(cardPlay.Card) == "CATASTROPHE" && Capture.PlayerOf(cardPlay).PlayerCombatState is { } drawState &&
+            drawState.DrawPile.Cards.Count == 0)
+            play.NoCardToAutoPlay = true;
         if (GameBranch.IsV113)
         {
             Capture.Safe("arrows", () => Arrows.Fill(play, cardPlay));

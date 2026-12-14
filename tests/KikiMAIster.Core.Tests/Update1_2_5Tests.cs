@@ -153,6 +153,17 @@ public class Update1_2_5Tests
     }
 
     [Fact]
+    public void Catastrophe_WithAnEmptyDrawPile_IsWasted()
+    {
+        // 1.2.7 (Zaille75): Catastrophe+ played with nothing left to draw played no card.
+        var cata = new TurnPlay { Id = 1, Owner = A, CardRef = new object(), CardKey = "Card:CATASTROPHE^", Kind = CardKind.Skill, NoCardToAutoPlay = true };
+        var r = TurnReview.Resolve(State(Player(0), false, cata));
+        Assert.Equal("Card:CATASTROPHE^", Assert.Single(Missed(r, "emptyDrawPile")).Args[0]);
+        Assert.Empty(Missed(r, "foolEmptyHand"));
+        Assert.Contains("emptyDrawPile", PlayerStats.WastedKinds);
+    }
+
+    [Fact]
     public void KillBeforeCompost_GoesToTheKiller_NamingTheAllysCard()
     {
         var killer = new TurnPlayer { Actor = B, Energy = 0 };
