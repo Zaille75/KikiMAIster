@@ -530,6 +530,30 @@ public static class CombatFlowPatches
         });
     }
 
+    /// Orchestre (1.2.7, Zaille75; the Fool, beta only, found by name): the allies' cards played from their hand cost 0 while its
+    /// power lasts. Each card an ally played for free with it counts its own cost as energy given by the power's holder (Coop
+    /// "Énergie", Dynamo). Once per card (a card played again is one), not an auto-play, not an X card.
+    [HarmonyPatch]
+    public static class EnsembleFreeCard
+    {
+        private static System.Reflection.MethodBase? Target =>
+            AccessTools.TypeByName("MegaCrit.Sts2.Core.Models.Powers.EnsemblePower") is { } type
+                ? AccessTools.DeclaredMethod(type, nameof(AbstractModel.AfterCardPlayed)) : null;
+
+        public static bool Prepare() => Target != null;
+
+        public static System.Reflection.MethodBase TargetMethod() => Target!;
+
+        public static void Prefix(PowerModel __instance, CardPlay cardPlay) => Capture.Safe("Ensemble.AfterCardPlayed", () =>
+        {
+            var card = cardPlay.Card;
+            if (__instance.Amount <= 0 || __instance.Owner.Player is not { } holder || card.Owner == holder || cardPlay.IsAutoPlay ||
+                !cardPlay.IsFirstInSeries || cardPlay.Resources.EnergySpent > 0 || card.EnergyCost.CostsX) return;
+            var cost = card.EnergyCost.GetWithModifiers(CostModifiers.None);
+            if (cost > 0) Capture.Emit(new HelpGiven(Capture.ToActor(holder), "energy", cost));
+        });
+    }
+
     [HarmonyPatch(typeof(PlayerCmd), nameof(PlayerCmd.GainEnergy))]
     public static class EnergyGained
     {

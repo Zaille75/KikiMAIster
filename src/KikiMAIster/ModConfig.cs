@@ -56,6 +56,8 @@ public sealed class ModConfig
     public bool MissedRecordsCleared { get; set; }
     /// The game modes whose "Distrait" records were cleared for 1.2.5 (Erreurs now count one per card left unplayed).
     public HashSet<string> MissedRecordsCleared125 { get; set; } = new();
+    /// The game modes whose "Maître des malus" records since 2026-11-12 were cleared for 1.2.7 (Antipathie counted its % as stacks).
+    public HashSet<string> DebuffRecordsCleared127 { get; set; } = new();
     /// Hotkeys (v0.18.9, Zaille75): the panel, the group compositions and the report window (Godot key names).
     public string KeyPanel { get; set; } = "F7";
     public string KeyCompositions { get; set; } = "F8";
@@ -136,6 +138,7 @@ public sealed class ModConfig
                     case "debuffRecordsCleared": c.DebuffRecordsCleared = v == "true"; break;
                     case "missedRecordsCleared": c.MissedRecordsCleared = v == "true"; break;
                     case "missedRecordsCleared125": c.MissedRecordsCleared125 = v.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet(); break;
+                    case "debuffRecordsCleared127": c.DebuffRecordsCleared127 = v.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet(); break;
                     case "keyPanel": c.KeyPanel = v; break;
                     case "keyCompositions": c.KeyCompositions = v; break;
                     case "keyReport": c.KeyReport = v; break;
@@ -182,6 +185,7 @@ public sealed class ModConfig
                 $"debuffRecordsCleared={(DebuffRecordsCleared ? "true" : "false")}",
                 $"missedRecordsCleared={(MissedRecordsCleared ? "true" : "false")}",
                 $"missedRecordsCleared125={string.Join(',', MissedRecordsCleared125)}",
+                $"debuffRecordsCleared127={string.Join(',', DebuffRecordsCleared127)}",
                 $"keyPanel={KeyPanel}", $"keyCompositions={KeyCompositions}", $"keyReport={KeyReport}",
                 $"funTrophiesShown={(FunTrophiesShown ? "true" : "false")}", $"chifumiRecordsOpen={(ChifumiRecordsOpen ? "true" : "false")}",
                 $"dateFormat={DateFormat}"

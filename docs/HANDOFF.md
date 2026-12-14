@@ -1,10 +1,17 @@
-# Handoff — state of the project (2026-12-14, v1.2.6)
+# Handoff — state of the project (2026-12-14, v1.2.7)
 
 > **Start here in a new conversation**, then `CLAUDE.md`, `docs/specs/01-metrics.md` (rules) and `docs/specs/02-ui.md`
 > (interface). The history of every version is in `CHANGELOG.md` and the specs' "vX.Y.Z" notes; the git history has the
 > older handoff sections (v0.7 → v0.17).
 >
-> **1.2.6 (2026-12-14) released** on GitHub (tag `v1.2.6`, by WTT27), merged in `main`; Steam Workshop (item 3832591950, updated 2026-12-14 20:41 UTC, checked with `GetPublishedFileDetails`; since v0.115.0 Mega Crit scans each upload: status in github.com/megacrit/sts2-mod-uploader); **not tested in game.** GitHub had no open report (2026-12-14). Inbox `logs/inbox/2026-12-14_21-31-04` (3 F9 reports of 2026-11-22 with 1.2.4, names.txt of v0.113.0 again): **not reviewed yet**. **Game update beta v0.115.0** (11 Dec;
+> **1.2.7 (2026-12-14) released** on GitHub (tag `v1.2.7`, by WTT27), merged in `main`; Steam Workshop: upload by Zaille75, to
+> check with `GetPublishedFileDetails`; **not tested in game.** The 3 F9 reports of `logs/inbox/2026-12-14_21-31-04` (made
+> 2026-11-22 with 1.2.4, co-op Fool vs the Architect, Joueur 1 = Zaille75 shown "Dudu") are done: "emptyDrawPile" (Catastrophe,
+> `NoCardToAutoPlay` when the draw pile is empty), Antipathie 1 stack per application (`StatsEngine.PercentDebuffs`; Maître des
+> malus records since 2026-11-12 cleared per mode, `debuffRecordsCleared127`), Orchestre free cards = energy given
+> (`CombatFlowPatches.EnsembleFreeCard`, found by name). Spec 01-metrics rows "Energy given", "Catastrophe with an empty draw
+> pile", "Debuffs in percent". PatchCheck beta 88, main 132; tests 274.
+> **1.2.6 (2026-12-14) released** on GitHub (tag `v1.2.6`, by WTT27), merged in `main`; Steam Workshop (item 3832591950, updated 2026-12-14 20:41 UTC, checked with `GetPublishedFileDetails`; since v0.115.0 Mega Crit scans each upload: status in github.com/megacrit/sts2-mod-uploader); **not tested in game.** GitHub had no open report (2026-12-14). Inbox `logs/inbox/2026-12-14_21-31-04`: see 1.2.7. **Game update beta v0.115.0** (11 Dec;
 > v0.114.0 of 25 Nov was skipped, its changes are in it). Patch notes: Steam news API (appid 2868840). `lib/beta/` = v0.115.0
 > (DLLs from Zaille75's game, `lib/beta-v0.115.0/` raw copy; `release_info.json`: commit `5b7e59a8`, 2026-12-10, in the game's main
 > folder, not in `data_sts2_windows_x86_64`), `lib/beta-v0.113.0/` = v0.113.0 with its decompiled code and names. Fixed (spec

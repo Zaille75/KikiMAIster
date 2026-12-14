@@ -3,6 +3,11 @@
 Summary by version line. The detailed notes of every version are in [docs/specs/02-ui.md](docs/specs/02-ui.md)
 (interface) and [docs/specs/01-metrics.md](docs/specs/01-metrics.md) (rules).
 
+## 1.2.7 (2026-12-14) — reports of 2026-11-22
+New mistake: Catastrophe played with an empty draw pile (it plays nothing). Antipathie counts 1 per application in Maître des
+malus (its 50 / 75 % counted as stacks: 1146 instead of 21); the Maître des malus records set since the Fool came out start over.
+Coop: the cards Orchestre made free for an ally count as energy given (Coop "Énergie", Dynamo).
+
 ## 1.2.6 (2026-12-14) — game update beta v0.115.0
 For the beta v0.115.0 (11 Dec; v0.114.0 of 25 Nov included); the main branch is unchanged (v0.111.1). Damage, kills and damage
 prevented are counted once again: the game now works each hit out twice before applying it, and again for each damage preview.

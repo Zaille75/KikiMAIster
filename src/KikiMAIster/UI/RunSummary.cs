@@ -435,6 +435,15 @@ public static class RecordStore
                     ModConfig.Current.Save();
                     ModLog.Info($"Distrait records cleared for mode {mode} (1.2.5: one Erreur per card left unplayed)");
                 }
+                // Once per game mode (1.2.7, Zaille75): Antipathie (the Fool, beta v0.113.0 of 2026-11-12) counted its 50 / 75 % as stacks
+                // in "Maître des malus": the records set since then start over (older ones could not have it).
+                if (ModConfig.Current.DebuffRecordsCleared127.Add(mode))
+                {
+                    book.Clear("trophy.debuffs", e => string.CompareOrdinal(e.Date, "2026-11-12") >= 0);
+                    if (FilePath != null && File.Exists(FilePath)) File.WriteAllText(FilePath, book.Write());
+                    ModConfig.Current.Save();
+                    ModLog.Info($"Maître des malus records since 2026-11-12 cleared for mode {mode} (1.2.7: Antipathie counted as 1 per application)");
+                }
                 // Once (v0.17.1): "Maître des malus" counted À l'attaque !, which is no debuff: its records start over.
                 if (ModConfig.Current.DebuffRecordsCleared) return;
                 book.Clear("trophy.debuffs");
