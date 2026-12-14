@@ -492,16 +492,18 @@ public static class BlockAlternatives
                     if (raw > 0) OrderLosses.Add(new OrderLoss(e, boost, "order", power.Owner, raw));
                 }
                 break;
-            // 1.2.4 (Zaille75): Antipathie (beta v0.113, matched by id) adds Amount% to every arrow hit on that enemy this turn, from
-            // any player: a Shot made before it, while it was already in the player's hand, lost that much (an ally's: their miss).
+            // 1.2.4 (Zaille75): Antipathie (beta, matched by id) adds Amount% to an arrow hit on that enemy, from any player: a Shot made
+            // before it, while it was already in the player's hand, lost that much (an ally's: their miss). 1.2.6 (beta v0.115.0): only
+            // the next Shot gets it (before: every Shot that turn): the biggest Shot made before it.
             case var _ when power.Owner.IsEnemy && !stacked && Capture.IdOf(power) == "DISLIKE_YOU_POWER":
-                foreach (var e in attacks.Concat(AlliesBefore(play, player)).Where(p => p.ShotArrow))
-                {
-                    var raw = e.Hits.Where(h => ReferenceEquals(h.Target, power.Owner)).Sum(h => h.Raw);
-                    if (raw > 0) OrderLosses.Add(new OrderLoss(e, TurnReview.Owned(boost, Capture.ToActor(player), e.Owner), "order", power.Owner,
-                        raw * (double)amount / 100));
-                }
+            {
+                var shot = attacks.Concat(AlliesBefore(play, player)).Where(p => p.ShotArrow)
+                    .Select(e => (Play: e, Raw: e.Hits.Where(h => ReferenceEquals(h.Target, power.Owner)).Sum(h => h.Raw)))
+                    .Where(e => e.Raw > 0).OrderByDescending(e => e.Raw).FirstOrDefault();
+                if (shot.Play is { } e) OrderLosses.Add(new OrderLoss(e, TurnReview.Owned(boost, Capture.ToActor(player), e.Owner), "order",
+                    power.Owner, shot.Raw * (double)amount / 100));
                 break;
+            }
             // Co-op: Encerclement and Renverser multiply the allies' attack damage on that enemy; an ally's attack made while the
             // card was already in the player's hand should have come after it (the miss is the attacker's, like Vulnérable).
             case FlankingPower or KnockdownPower when power.Owner.IsEnemy && !stacked:
@@ -1494,13 +1496,12 @@ public static class BlockAlternatives
             return set;
         }
 
-        /// Quietus still on the player at the end of the turn: no arrow attack used it, it goes away. 1.2.2: Vers Ki too (the rules
-        /// check that no melody card came after it).
+        /// Quietus still on the player at the end of the turn: no arrow attack used it, it goes away. (1.2.2 to 1.2.5: Vers Ki too;
+        /// beta v0.115.0 keeps its power until a melody card uses it: never lost at the end of the turn.)
         public static HashSet<string> UnusedBuffs(Creature creature)
         {
             var unused = new HashSet<string>();
             if (creature.HasPower<QuietusPower>()) unused.Add($"Power:{ModelDb.GetId<QuietusPower>().Entry}");
-            if (creature.HasPower<KiVersePower>()) unused.Add($"Power:{ModelDb.GetId<KiVersePower>().Entry}");
             return unused;
         }
 
@@ -1587,13 +1588,15 @@ public static class BlockAlternatives
             return tags;
         }
 
-        /// The tags the player played this turn (the game's count: finished plays, auto-plays included).
+        /// The melodies the player holds (the game's count). Beta v0.115.0 (1.2.6): a melody is held from the start of a card play with
+        /// its tag (auto-plays included) until the player loses them all (Cadence régulière); read before the game records the play
+        /// in progress, so that play is not counted.
         public static HashSet<string> PlayedThisTurn(Player player)
         {
             var tags = new HashSet<string>();
-            if (MegaCrit.Sts2.Core.Commands.MelodyCmd.PlayedWahThisTurn(player)) tags.Add("WAH");
-            if (MegaCrit.Sts2.Core.Commands.MelodyCmd.PlayedChoThisTurn(player)) tags.Add("CHO");
-            if (MegaCrit.Sts2.Core.Commands.MelodyCmd.PlayedKiThisTurn(player)) tags.Add("KI");
+            if (MegaCrit.Sts2.Core.Commands.MelodyCmd.HasWahMelody(player)) tags.Add("WAH");
+            if (MegaCrit.Sts2.Core.Commands.MelodyCmd.HasChoMelody(player)) tags.Add("CHO");
+            if (MegaCrit.Sts2.Core.Commands.MelodyCmd.HasKiMelody(player)) tags.Add("KI");
             return tags;
         }
 
@@ -1607,7 +1610,8 @@ public static class BlockAlternatives
             play.VerseAtStart = (int)play.Player.Creature.GetPowerAmount<KiVersePower>();
             play.MelodyUnit = card switch
             {
-                HarmonicShield => (double)card.DynamicVars.CalculationExtra.BaseValue,
+                // Beta v0.115.0: its block once more per melody (a separate block gain each time).
+                HarmonicShield => (double)card.DynamicVars.Block.BaseValue,
                 ViolentChord or SongPath or Motif or LostLute or Lullaby when card.DynamicVars.TryGetValue($"{card.GetType().Name}Power", out var v) =>
                     (double)v.BaseValue,
                 _ => 0
@@ -1618,7 +1622,8 @@ public static class BlockAlternatives
         public static TurnRelic? RelicView(RelicModel relic) =>
             relic is ConductorsBaton ? new TurnRelic($"Relic:{Capture.IdOf(relic)}", RelicTrigger.AllMelodies, 3, GivesBlock: true) : null;
 
-        /// Berceuse (block once the three tags are played) and Accordage (a free card next turn after a Ki) on the player.
+        /// Berceuse (block once the three melodies are held) and Accordage (beta v0.115.0: Visée when the player gains the Ki melody) on
+        /// the player.
         public static IEnumerable<TurnRelic> PowerTriggers(Creature creature)
         {
             if (creature.GetPower<LullabyPower>() is { } lullaby)

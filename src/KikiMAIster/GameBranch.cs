@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -19,6 +20,10 @@ public static class GameBranch
     /// v0.111.0 (v1.2.0). The old main branch v0.107.1 is no longer supported (1.2.2).
     public static readonly bool IsV113 =
         typeof(Hook).GetMethods().Any(m => m.Name == nameof(Hook.ShouldTakeExtraTurn) && m.GetParameters().Length == 3);
+
+    /// Beta v0.115.0 (2026-12-11, 1.2.6): a hit is worked out first (CreatureCmd.GetDamageResults, a dry run, also used by the
+    /// damage previews), then applied (CreatureCmd.ApplyDamageResults); Creature.LoseHpInternal returns an HpLossResult.
+    public static readonly bool IsV115 = typeof(CreatureCmd).GetMethod("ApplyDamageResults", BindingFlags.NonPublic | BindingFlags.Static) != null;
 
     /// "beta" or "main", for the log and F9 reports.
     public static string Name => IsV113 ? "beta" : "main";

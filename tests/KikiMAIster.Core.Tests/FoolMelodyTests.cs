@@ -82,9 +82,11 @@ public class FoolMelodyTests
     public void HarmonicShield_BeforeACho_LostItsBlockPerTag_WhenTheBlockWasShort()
     {
         var shield = P("HARMONIC_SHIELD", kind: CardKind.Skill, before: new[] { "WAH" });
+        // 1.2.6 (beta v0.115.0): 5 block, once more per melody held (WAH): 2 gains of 5.
         shield.MelodyUnit = 5;
         shield.GaveBlock = true;
-        shield.BlockGains = 1;
+        shield.BlockGains = 2;
+        shield.BlockAmount = 10;
         var cho = P("CHO_FIRM", kind: CardKind.Skill, tags: new[] { "CHO" }, before: new[] { "WAH" });
         Hold(shield, cho);
         var short_ = new TurnPlayer { Actor = A, Incoming = 20, Block = 5, MelodyTags = new() { "WAH", "CHO" } };
@@ -149,13 +151,14 @@ public class FoolMelodyTests
     }
 
     [Fact]
-    public void ViolentChord_AfterTheFirstWah_LostItsDamageOnEveryEnemy()
+    public void ViolentChord_AfterTheFirstWah_LostItsDamageOnOneEnemy()
     {
+        // 1.2.6 (beta v0.115.0): one hit on a random enemy (before: every enemy).
         var wah = P("WAH_TOUCH", target: Enemy, hits: 1, energyBefore: 3, tags: new[] { "WAH" });
         var chord = P("VIOLENT_CHORD", kind: CardKind.Power, before: new[] { "WAH" });
         chord.MelodyUnit = 9;
         Hold(wah, chord);
-        Assert.Equal(new[] { "Card:WAH_TOUCH", "18", "0", "Card:VIOLENT_CHORD" },
+        Assert.Equal(new[] { "Card:WAH_TOUCH", "9", "0", "Card:VIOLENT_CHORD" },
             Missed(TurnReview.Resolve(State(Me(new[] { "WAH" }), wah, chord)), "orderTurn").Single().Args);
         // Drawn after the Wah: nothing lost.
         var wah2 = P("WAH_TOUCH", target: Enemy, hits: 1, tags: new[] { "WAH" });
@@ -188,17 +191,15 @@ public class FoolMelodyTests
     }
 
     [Fact]
-    public void KiVerse_WithNoMelodyCardAfterIt_IsUnused()
+    public void KiVerse_WithNoMelodyCardAfterIt_IsNotLost()
     {
+        // 1.2.6 (beta v0.115.0): Vers Ki's power stays until a Wah or Cho card uses it: nothing lost at the end of the turn.
         var verse = P("KI_VERSE", kind: CardKind.Skill, tags: new[] { "KI" });
         verse.PowersGiven.Add("Power:KI_VERSE_POWER");
         var player = new TurnPlayer { Actor = A, UnusedBuffs = new() { "Power:KI_VERSE_POWER" }, MelodyTags = new() { "KI" } };
         var r = TurnReview.Resolve(State(player, verse));
-        Assert.Equal(new[] { "Card:KI_VERSE", "1" }, Missed(r, "verseUnused").Single().Args);
+        Assert.Empty(Missed(r, "verseUnused"));
         Assert.Empty(Missed(r, "buffUnused"));
-        // Vers Ki+ with one melody card after it: partly used, its power is still there.
-        var wah = P("WAH_TOUCH", target: Enemy, hits: 1, tags: new[] { "WAH" }, before: new[] { "KI" });
-        Assert.Empty(Missed(TurnReview.Resolve(State(player, verse, wah)), "verseUnused"));
     }
 
     [Fact]
@@ -352,6 +353,18 @@ public class FoolMelodyTests
         // The card played twice also did something else (Vulnérable…): not measured, no miss.
         weak.HadNonDamageEffect = true;
         Assert.Empty(Missed(TurnReview.Resolve(State(Me(new[] { "WAH" }), weak, strong)), "orderTurn"));
+    }
+
+    [Fact]
+    public void KiVerse_OnAWeakerCard_ButTheStrongerOneIsKi_NoMiss()
+    {
+        // 1.2.6 (beta v0.114.0): Vers Ki no longer plays Ki cards twice.
+        var weak = P("WAH_SWEEP", target: Enemy, hits: 2, raw: 8, tags: new[] { "WAH" });
+        weak.VerseAtStart = 1;
+        weak.PlayedAgain = true;
+        var ki = P("KI_STRIKE", target: Enemy, hits: 1, raw: 14, tags: new[] { "KI" }, before: new[] { "WAH" });
+        Hold(weak, ki);
+        Assert.Empty(Missed(TurnReview.Resolve(State(Me(new[] { "WAH", "KI" }), weak, ki)), "orderTurn"));
     }
 
     [Fact]
