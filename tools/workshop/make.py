@@ -15,14 +15,15 @@ IDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "published_ids.js
 # Key (as in published_ids.json): title, English and French lines put in the description.
 ITEMS = {
     "beta": ("KikiMAIster - Solo and Co-op stats",  # renamed on Steam by Zaille75 (2026-11-06)
-             "Works on both game branches: beta v0.113.0 (the Fool, Blitz, Dread) and default v0.111.0. "
-             "Version 1.2.5 knows the Fool's arrows and melodies (Wah / Cho / Ki: cards played in the wrong order, melody powers "
-             "played late, Vers Ki wasted, Visée spent into a cap, Antipathie after a Shot), counts one mistake per card left unplayed "
-             "with energy to spare, and the Godot trophy now also counts the wait for the last player's end of turn.",
-             "Marche sur les deux branches du jeu : bêta v0.113.0 (l'Insensé, Blitz, Dread) et par défaut v0.111.0. "
-             "La version 1.2.5 connaît les flèches et les mélodies de l'Insensé (Wah / Cho / Ki : cartes jouées dans le mauvais ordre, "
-             "pouvoirs de mélodie joués trop tard, Vers Ki gâché, Visée dépensée dans une limite, Antipathie après un Tir), compte une "
-             "erreur par carte non jouée avec de l'énergie en trop, et le trophée Godot compte aussi l'attente de la dernière fin de tour."),
+             "Works on both game branches: beta v0.115.0 (the Fool, Blitz, Dread) and default v0.111.1. "
+             "Version 1.2.6 follows the beta's v0.114 / v0.115 update: damage, kills and damage prevented are counted once again "
+             "(the game now works each hit out before applying it), Dur à cuire's cut counts in Excédent, and the Fool's mistakes "
+             "follow the reworked cards (melodies lost by Cadence régulière, Bouclier harmonique, Accord violent, Antipathie, Vers Ki).",
+             "Marche sur les deux branches du jeu : bêta v0.115.0 (l'Insensé, Blitz, Dread) et par défaut v0.111.1. "
+             "La version 1.2.6 suit la mise à jour v0.114 / v0.115 de la bêta : dégâts, éliminations et dégâts évités sont de nouveau "
+             "comptés une seule fois (le jeu calcule maintenant chaque coup avant de l'appliquer), ce que Dur à cuire arrête compte dans "
+             "l'Excédent, et les erreurs de l'Insensé suivent les cartes retravaillées (mélodies perdues par Cadence régulière, Bouclier "
+             "harmonique, Accord violent, Antipathie, Vers Ki)."),
 }
 
 

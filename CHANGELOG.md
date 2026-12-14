@@ -3,7 +3,7 @@
 Summary by version line. The detailed notes of every version are in [docs/specs/02-ui.md](docs/specs/02-ui.md)
 (interface) and [docs/specs/01-metrics.md](docs/specs/01-metrics.md) (rules).
 
-## 1.2.6 (not released yet) — game update beta v0.115.0
+## 1.2.6 (2026-12-14) — game update beta v0.115.0
 For the beta v0.115.0 (11 Dec; v0.114.0 of 25 Nov included); the main branch is unchanged (v0.111.1). Damage, kills and damage
 prevented are counted once again: the game now works each hit out twice before applying it, and again for each damage preview.
 Dur à cuire's cut counts in Excédent again (it now caps the HP lost). The Fool: melodies are read the game's new way (held from
