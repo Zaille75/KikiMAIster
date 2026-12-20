@@ -158,17 +158,24 @@ public static class DamagePatches
 
     /// HP loss reduced by relics/powers (Tungsten Rod, Intangible, Buffer…): credited as damage prevented to the
     /// player (or pet owner) hit. Before v0.115.0 called only by real damage commands; since, also by dry runs and previews
-    /// (argument "timing", index 7): counted once, when the hit is applied.
+    /// (argument "timing"): counted once, when the hit is applied.
+    /// 1.2.8: never `object[] __args` here. Harmony fills that array when the method starts and, after the postfix, writes it back
+    /// into every ref/out argument: the game's `out modifiers` became null and every damage computation threw (attacks stuck in
+    /// the play queue, Forces précaires / Cataplasme stopped half-way). Main branch: no timing argument.
     [HarmonyPatch(typeof(Hook), nameof(Hook.ModifyHpLost))]
     public static class HpLossModifiers
     {
-        public static void Postfix(Creature target, decimal amount, decimal __result, ref IEnumerable<AbstractModel> modifiers, object[] __args)
+        public static bool Prepare() => !GameBranch.IsV115;
+
+        public static void Postfix(Creature target, decimal amount, decimal __result, ref IEnumerable<AbstractModel> modifiers) =>
+            Report(target, amount, __result, modifiers);
+
+        internal static void Report(Creature target, decimal amount, decimal result, IEnumerable<AbstractModel>? modifiers)
         {
-            if (!IsRealHit(__args, 7)) return;
             var models = modifiers?.ToList();
             WhenApplied(() => Capture.Safe("Hook.ModifyHpLost", () =>
             {
-                var saved = (double)(decimal.Truncate(amount) - decimal.Truncate(__result));
+                var saved = (double)(decimal.Truncate(amount) - decimal.Truncate(result));
                 // La botte raises a loss: only the models that lower it share the saving.
                 models = models?.Where(m => m is not TheBoot).ToList();
                 if (saved <= 0 || models == null || models.Count == 0) return;
@@ -178,6 +185,19 @@ public static class DamagePatches
                 foreach (var m in models)
                     Capture.Emit(new HpLossPrevented(actor, saved / models.Count, Capture.SourceOf(m.GetType()).ToString()));
             }));
+        }
+    }
+
+    /// Beta v0.115.0: the same, for the game's own computation only (timing DamagePreviewTiming.None), read by name (1.2.8).
+    [HarmonyPatch(typeof(Hook), nameof(Hook.ModifyHpLost))]
+    public static class HpLossModifiersV115
+    {
+        public static bool Prepare() => GameBranch.IsV115;
+
+        public static void Postfix(Creature target, decimal amount, decimal __result, ref IEnumerable<AbstractModel> modifiers, object timing)
+        {
+            if (timing is not IConvertible t || t.ToInt32(null) != 0) return;
+            HpLossModifiers.Report(target, amount, __result, modifiers);
         }
     }
 

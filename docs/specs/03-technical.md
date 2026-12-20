@@ -157,7 +157,9 @@ had the same mod id, so the game loaded the first one in its list whatever the b
 - **1.2.6 (2026-12-14): beta v0.115.0, main v0.111.1.** `GameBranch.IsV115` (`CreatureCmd.ApplyDamageResults` exists;
   `IsV113` stays true on it). A hit is worked out by `CreatureCmd.GetDamageResults` (a dry run: `Creature.LoseHpInternal(amount,
   dryRun)` and the HP loss hooks change nothing), twice per hit and again for each damage preview (`DamagePreviewTiming`
-  Immediate / Poison), then applied by `ApplyDamageResults`. The mod skips dry runs and previews (`timing` read from `__args`),
+  Immediate / Poison), then applied by `ApplyDamageResults`. The mod skips dry runs and previews (`timing` read by name, an `object` parameter;
+  1.2.8: never `__args` on a method with ref/out arguments, Harmony writes the array back into them: `Hook.ModifyHpLost`'s
+  `out modifiers` became null and every damage computation threw),
   keeps what the HP loss hooks report (damage prevented, Carapace endurcie / Dur à cuire cuts) until the hit is applied
   (`ComputeHit`, `ApplyHit`), and gives `LoseHpInternal` the applied `DamageResult` (`LoseHpV115`; outside a hit, Kill: one made
   from its `HpLossResult`). A pet's hit taken by its owner's block now has a second result for the owner (`blockRedirect`):
@@ -167,4 +169,5 @@ had the same mod id, so the game loaded the first one in its list whatever the b
   method, every reflection target exists, and every game type / member the DLL names exists in that game build unless
   only `[BranchOnly]` methods use it (1.2.6: that exception is for the main branch only; on the beta, branch-only code must
   find everything too). 1.2.6: each patch parameter must also accept the type the game passes (same-name parameter,
-  `__result` = return type, `__instance`; `object` takes anything). The build fails otherwise.
+  `__result` = return type, `__instance`; `object` takes anything). 1.2.8: no patch may take `__args` on a game method with
+  ref/out arguments. The build fails otherwise.

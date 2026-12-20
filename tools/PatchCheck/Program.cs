@@ -30,6 +30,11 @@ static List<string> WrongTypes(Type patchClass, MethodBase target)
 {
     var wrong = new List<string>();
     foreach (var patch in new[] { patchClass.GetMethod("Prefix"), patchClass.GetMethod("Postfix") }.OfType<MethodInfo>())
+    {
+        // 1.2.8: Harmony writes __args back into every ref/out argument after the patch, with the values from the method's
+        // start: an out argument (Hook.ModifyHpLost's modifiers) becomes null and the game throws.
+        if (patch.GetParameters().Any(p => p.Name == "__args") && target.GetParameters().Any(q => q.ParameterType.IsByRef))
+            wrong.Add($"{patch.Name} __args on a method with ref/out arguments (Harmony overwrites them)");
         foreach (var p in patch.GetParameters())
         {
             var name = p.Name!;
@@ -43,6 +48,7 @@ static List<string> WrongTypes(Type patchClass, MethodBase target)
             if (want == typeof(object) || want.IsAssignableFrom(given) || name == "__instance" && given.IsAssignableFrom(want)) continue;
             wrong.Add($"{patch.Name} {name}: {want.Name} but the game gives {given.Name}");
         }
+    }
     return wrong;
 }
 var harmony = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(lib, "0Harmony.dll"));

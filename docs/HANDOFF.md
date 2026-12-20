@@ -1,8 +1,20 @@
-# Handoff — state of the project (2026-12-14, v1.2.7)
+# Handoff — state of the project (2026-12-20, v1.2.8)
 
 > **Start here in a new conversation**, then `CLAUDE.md`, `docs/specs/01-metrics.md` (rules) and `docs/specs/02-ui.md`
 > (interface). The history of every version is in `CHANGELOG.md` and the specs' "vX.Y.Z" notes; the git history has the
 > older handoff sections (v0.7 → v0.17).
+>
+> **1.2.8 (2026-12-20) fix, merged in `main`, NOT released yet** (waiting for Zaille75's in-game check: an attack plays, Cataplasme
+> transforms its 2 cards, no "Parameter 'collection'" in `godot.log`). Issue #3 ("Freeze"): since 1.2.6 the `Hook.ModifyHpLost` postfix
+> took `object[] __args`; Harmony writes that array (filled at method start) back into ref/out arguments after the postfix, so the
+> game's `out modifiers` became null → `List.AddRange(null)` in `CreatureCmd.GetDamageResults` → every damage computation threw:
+> damage cards stuck in the play queue (the preview refresh before each play), Neow relics that cost HP stopped half-way (Forces
+> précaires: no 16 damage; Cataplasme: no transform). The mod's error count saw nothing (the throw is in Harmony's generated code).
+> Found in `godot.log` (`%APPDATA%\SlayTheSpire2\logs\`, rotated files are named by rotation time, not session time). Fix:
+> `HpLossModifiers` (main) / `HpLossModifiersV115` (`object timing` by name); PatchCheck rule "no `__args` on a method with
+> ref/out arguments" (checked: it fails on the 1.2.7 code). Reports in `logs/feedback-2026-12-20/`. Zaille75 also runs other mods
+> (RitsuLib, BaseLib, RouteSuggest, SlayTheStats, Intent Graph…; UnifiedSavePath fails at start-up on v0.115.0, not ours); a local
+> `mods\KikiMAIster` older than the Workshop copy is disabled by the game.
 >
 > **1.2.7 (2026-12-14) released** on GitHub (tag `v1.2.7`, by WTT27), merged in `main`; Steam Workshop (item 3832591950, updated
 > 2026-12-14 20:56 UTC, checked with `GetPublishedFileDetails`); **not tested in game.** The 3 F9 reports of `logs/inbox/2026-12-14_21-31-04` (made

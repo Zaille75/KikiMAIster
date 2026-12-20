@@ -3,6 +3,11 @@
 Summary by version line. The detailed notes of every version are in [docs/specs/02-ui.md](docs/specs/02-ui.md)
 (interface) and [docs/specs/01-metrics.md](docs/specs/01-metrics.md) (rules).
 
+## 1.2.8 (2026-12-20) — attacks stuck in the play queue
+Fix (1.2.6 and 1.2.7, every game branch): cards that deal damage stayed in the play queue and never played, and Neow relics that
+cost HP (Forces précaires, Cataplasme) stopped half-way (no HP lost, no card transformed). A mod patch on the game's HP loss
+computation erased the game's list of modifiers, so every damage computation failed. PatchCheck now catches this kind of patch.
+
 ## 1.2.7 (2026-12-14) — reports of 2026-11-22
 New mistake: Catastrophe played with an empty draw pile (it plays nothing). Antipathie counts 1 per application in Maître des
 malus (its 50 / 75 % counted as stacks: 1146 instead of 21); the Maître des malus records set since the Fool came out start over.
