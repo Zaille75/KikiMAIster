@@ -4,8 +4,8 @@
 > (interface). The history of every version is in `CHANGELOG.md` and the specs' "vX.Y.Z" notes; the git history has the
 > older handoff sections (v0.7 → v0.17).
 >
-> **1.2.8 (2026-12-20) fix, merged in `main`, NOT released yet** (waiting for Zaille75's in-game check: an attack plays, Cataplasme
-> transforms its 2 cards, no "Parameter 'collection'" in `godot.log`). Issue #3 ("Freeze"): since 1.2.6 the `Hook.ModifyHpLost` postfix
+> **1.2.8 (2026-12-20) released** on GitHub (tag `v1.2.8`, by WTT27), merged in `main`; Steam Workshop (item 3832591950, updated
+> 2026-12-20 14:49 UTC, checked with `GetPublishedFileDetails`); **tested in game by Zaille75: attacks play again.** Issue #3 closed. Issue #3 ("Freeze"): since 1.2.6 the `Hook.ModifyHpLost` postfix
 > took `object[] __args`; Harmony writes that array (filled at method start) back into ref/out arguments after the postfix, so the
 > game's `out modifiers` became null → `List.AddRange(null)` in `CreatureCmd.GetDamageResults` → every damage computation threw:
 > damage cards stuck in the play queue (the preview refresh before each play), Neow relics that cost HP stopped half-way (Forces
