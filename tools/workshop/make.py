@@ -16,11 +16,15 @@ IDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "published_ids.js
 ITEMS = {
     "beta": ("KikiMAIster - Solo and Co-op stats",  # renamed on Steam by Zaille75 (2026-11-06)
              "Works on both game branches: beta v0.115.0 (the Fool, Blitz, Dread) and default v0.111.1. "
+             "Version 1.2.8 fixes attacks staying in the play queue without being played (1.2.6 and 1.2.7) and Neow relics "
+             "that cost HP (Forces précaires, Cataplasme) stopping half-way. "
              "Version 1.2.7 follows the beta's v0.114 / v0.115 update: damage, kills and damage prevented are counted once again "
              "(the game now works each hit out before applying it), Dur à cuire's cut counts in Excédent, and the Fool's mistakes "
              "follow the reworked cards (melodies lost by Cadence régulière, Bouclier harmonique, Accord violent, Antipathie, Vers Ki); "
              "Orchestre counts as energy given, Catastrophe with an empty draw pile is a mistake.",
              "Marche sur les deux branches du jeu : bêta v0.115.0 (l'Insensé, Blitz, Dread) et par défaut v0.111.1. "
+             "La version 1.2.8 corrige les attaques qui restaient dans la file sans être jouées (1.2.6 et 1.2.7) et les reliques de Neow "
+             "qui coûtent des PV (Forces précaires, Cataplasme) arrêtées à mi-chemin. "
              "La version 1.2.7 suit la mise à jour v0.114 / v0.115 de la bêta : dégâts, éliminations et dégâts évités sont de nouveau "
              "comptés une seule fois (le jeu calcule maintenant chaque coup avant de l'appliquer), ce que Dur à cuire arrête compte dans "
              "l'Excédent, et les erreurs de l'Insensé suivent les cartes retravaillées (mélodies perdues par Cadence régulière, Bouclier "
