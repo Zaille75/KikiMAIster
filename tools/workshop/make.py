@@ -58,11 +58,56 @@ def main():
         with open(os.path.join(OUT, f"{branch}.vdf"), "w", encoding="utf-8", newline="\r\n") as f:
             f.write('"workshopitem"\n{\n' + body + "}\n")
         print(f"{branch}: {title} v{manifest['version']} (publishedfileid {ids.get(branch, 0)})")
-    with open(os.path.join(OUT, "Publier.bat"), "w", encoding="utf-8", newline="\r\n") as f:
-        f.write("@echo off\r\nset /p STEAMUSER=Compte Steam : \r\n"
-                f'C:\\steamcmd\\steamcmd.exe +login %STEAMUSER% +workshop_build_item "{WIN}\\beta.vdf" '
-                f'+quit\r\n'
-                'echo.\r\necho Termine. Dis a Claude que c\'est publie : il verifie la page Steam.\r\npause\r\n')
+    # 1.2.8 (Zaille75): SteamCMD logging into the same account as the running Steam client broke the client (cloud sync errors,
+    # games not launching) until Steam was restarted. The script now quits Steam, uploads, then starts Steam again; the Steam
+    # account name is asked once and kept in %LOCALAPPDATA%\KikiMAIster-steam-account.txt (outside the folder scp overwrites).
+    bat = r"""@echo off
+setlocal
+set ACCOUNTFILE=%LOCALAPPDATA%\KikiMAIster-steam-account.txt
+if exist "%ACCOUNTFILE%" (set /p STEAMUSER=<"%ACCOUNTFILE%") else (
+    set /p STEAMUSER=Compte Steam : 
+)
+if not defined STEAMUSER (echo Pas de compte Steam. & pause & exit /b 1)
+if not exist "%ACCOUNTFILE%" (>"%ACCOUNTFILE%" echo %STEAMUSER%)
+
+set STEAMEXE=
+for /f "tokens=2,*" %%a in ('reg query "HKCU\Software\Valve\Steam" /v SteamExe 2^>nul') do set "STEAMEXE=%%b"
+if not defined STEAMEXE set "STEAMEXE=C:\Program Files (x86)\Steam\steam.exe"
+set "STEAMEXE=%STEAMEXE:/=\%"
+
+tasklist /fi "imagename eq steam.exe" | find /i "steam.exe" >nul
+if errorlevel 1 goto upload
+echo Fermeture de Steam...
+"%STEAMEXE%" -shutdown
+set /a WAITED=0
+:wait
+timeout /t 2 /nobreak >nul
+set /a WAITED+=2
+tasklist /fi "imagename eq steam.exe" | find /i "steam.exe" >nul
+if errorlevel 1 goto upload
+if %WAITED% lss 60 goto wait
+echo Steam ne se ferme pas : fermeture forcee.
+taskkill /im steam.exe /f >nul 2>&1
+timeout /t 3 /nobreak >nul
+
+:upload
+echo Envoi sur le Workshop...
+C:\steamcmd\steamcmd.exe +login %STEAMUSER% +workshop_build_item "WINDIR\beta.vdf" +quit
+set RESULT=%errorlevel%
+
+echo Relance de Steam...
+start "" "%STEAMEXE%"
+echo.
+if not "%RESULT%"=="0" (
+    echo ECHEC de l'envoi ^(code %RESULT%^). Montre cette fenetre a Claude.
+    pause
+    exit /b %RESULT%
+)
+echo Termine. Dis a Claude que c'est publie : il verifie la page Steam.
+timeout /t 20
+""".replace("WINDIR", WIN)
+    with open(os.path.join(OUT, "Publier.bat"), "w", encoding="ascii", newline="\r\n") as f:
+        f.write(bat)
     print("Ready:", OUT)
 
 

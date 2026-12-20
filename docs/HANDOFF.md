@@ -103,7 +103,9 @@
 - **Release steps** (Zaille75 runs the publishing himself): bump `KikiMAIster.csproj` + `KikiMAIster.json`, date the
   CHANGELOG, `./build.sh release`, `python3 tools/workshop/make.py "<change note>"` (update its `ITEMS` text), notes in
   `dist/release/notes-<v>.md`; give him the `git tag … && gh release create …` command (run with `!` here) and the
-  PowerShell Workshop command (copy `dist/workshop/*` to `C:\KikiMAIster-workshop`, run `Publier.bat`).
+  PowerShell Workshop command (copy `dist/workshop/*` to `C:\KikiMAIster-workshop`, run `Publier.bat`). Since 1.2.8 `Publier.bat`
+  quits Steam, uploads with SteamCMD, then starts Steam again (SteamCMD on the same account as the running client caused cloud
+  sync / launch errors after each release); the account name is asked once, kept in `%LOCALAPPDATA%\KikiMAIster-steam-account.txt`.
 
 ## 1.2.0 — game update beta v0.113.0 / main v0.111.0 (2026-11-13, released on GitHub, merged in main, not tested in game)
 Beta v0.113.0 (12 Nov, "biggest beta patch": the Fool, Blitz, Dread, ~140 cards changed); the main branch moved to v0.111.0
